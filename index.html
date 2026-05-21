@@ -1,0 +1,628 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>주말 서울 근교 여행</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@300;400;500;700;900&family=Nanum+Myeongjo:wght@400;700&display=swap');
+
+:root {
+  --bg: #0a0a0f;
+  --card-bg: #141420;
+  --text: #f0f0f5;
+  --muted: #8888aa;
+  --accent: #ff6b35;
+  --accent2: #4ecdc4;
+  --warm: #f7dc6f;
+}
+
+* { margin: 0; padding: 0; box-sizing: border-box; }
+
+body {
+  font-family: 'Noto Sans KR', sans-serif;
+  background: var(--bg);
+  color: var(--text);
+  overflow-x: hidden;
+}
+
+/* 헤더 */
+.hero {
+  height: 100vh;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  text-align: center;
+  position: relative;
+  background: linear-gradient(180deg, rgba(10,10,15,0) 0%, rgba(10,10,15,0.8) 100%),
+    url('gapyeong.jpg') center/cover;
+}
+
+.hero::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: rgba(10,10,15,0.5);
+}
+
+.hero-content {
+  position: relative;
+  z-index: 2;
+}
+
+.hero h1 {
+  font-family: 'Nanum Myeongjo', serif;
+  font-size: 3.5em;
+  font-weight: 700;
+  margin-bottom: 12px;
+  text-shadow: 0 2px 20px rgba(0,0,0,0.5);
+}
+
+.hero p {
+  font-size: 1.2em;
+  color: rgba(255,255,255,0.7);
+  font-weight: 300;
+}
+
+.scroll-hint {
+  position: absolute;
+  bottom: 40px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 2;
+  animation: bounce 2s infinite;
+  font-size: 1.5em;
+  opacity: 0.5;
+}
+
+@keyframes bounce {
+  0%, 100% { transform: translateX(-50%) translateY(0); }
+  50% { transform: translateX(-50%) translateY(-10px); }
+}
+
+/* 뮤직 컨트롤 */
+.music-control {
+  position: fixed;
+  top: 20px;
+  right: 20px;
+  z-index: 1000;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  background: rgba(20,20,32,0.9);
+  padding: 10px 16px;
+  border-radius: 30px;
+  border: 1px solid rgba(255,255,255,0.1);
+  backdrop-filter: blur(10px);
+  cursor: pointer;
+  transition: all 0.3s;
+}
+
+.music-control:hover { border-color: var(--accent2); }
+.music-control .icon { font-size: 1.3em; }
+.music-control .label { font-size: 0.8em; color: var(--muted); }
+.music-control .bars {
+  display: flex;
+  align-items: flex-end;
+  gap: 2px;
+  height: 16px;
+}
+.music-control .bar {
+  width: 3px;
+  background: var(--accent2);
+  border-radius: 2px;
+  animation: musicBar 0.8s ease-in-out infinite alternate;
+}
+.music-control .bar:nth-child(1) { height: 6px; animation-delay: 0s; }
+.music-control .bar:nth-child(2) { height: 12px; animation-delay: 0.2s; }
+.music-control .bar:nth-child(3) { height: 8px; animation-delay: 0.4s; }
+.music-control .bar:nth-child(4) { height: 14px; animation-delay: 0.1s; }
+.music-control.paused .bar { animation-play-state: paused; height: 3px !important; }
+
+@keyframes musicBar {
+  to { height: 16px; }
+}
+
+/* 여행지 카드 */
+.destinations {
+  max-width: 1100px;
+  margin: 0 auto;
+  padding: 60px 20px;
+}
+
+.section-title {
+  font-family: 'Nanum Myeongjo', serif;
+  font-size: 2em;
+  text-align: center;
+  margin-bottom: 50px;
+  color: var(--warm);
+}
+
+.dest-card {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0;
+  margin-bottom: 60px;
+  border-radius: 16px;
+  overflow: hidden;
+  background: var(--card-bg);
+  border: 1px solid rgba(255,255,255,0.06);
+  transition: transform 0.3s, box-shadow 0.3s;
+  opacity: 0;
+  transform: translateY(40px);
+}
+
+.dest-card.visible {
+  opacity: 1;
+  transform: translateY(0);
+  transition: opacity 0.6s ease, transform 0.6s ease;
+}
+
+.dest-card:hover {
+  transform: translateY(-4px);
+  box-shadow: 0 20px 60px rgba(0,0,0,0.4);
+}
+
+.dest-card:nth-child(even) { direction: rtl; }
+.dest-card:nth-child(even) > * { direction: ltr; }
+
+.dest-img {
+  width: 100%;
+  height: 100%;
+  min-height: 320px;
+  object-fit: cover;
+}
+
+.dest-info {
+  padding: 36px;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+}
+
+.dest-tag {
+  display: inline-block;
+  padding: 4px 12px;
+  border-radius: 20px;
+  font-size: 0.75em;
+  font-weight: 500;
+  margin-bottom: 12px;
+  width: fit-content;
+}
+
+.tag-nature { background: rgba(78,205,196,0.15); color: var(--accent2); }
+.tag-culture { background: rgba(255,107,53,0.15); color: var(--accent); }
+.tag-beach { background: rgba(100,149,237,0.15); color: #6495ed; }
+.tag-food { background: rgba(247,220,111,0.15); color: var(--warm); }
+
+.dest-name {
+  font-family: 'Nanum Myeongjo', serif;
+  font-size: 1.8em;
+  font-weight: 700;
+  margin-bottom: 8px;
+}
+
+.dest-sub {
+  font-size: 0.95em;
+  color: var(--muted);
+  margin-bottom: 16px;
+}
+
+.dest-desc {
+  font-size: 0.95em;
+  line-height: 1.8;
+  color: #bbbbcc;
+  font-weight: 300;
+}
+
+.dest-meta {
+  margin-top: 20px;
+  display: flex;
+  gap: 20px;
+  font-size: 0.85em;
+  color: var(--muted);
+}
+
+.dest-meta span::before {
+  margin-right: 4px;
+}
+
+/* Gemini 추천 섹션 */
+.gemini-section {
+  max-width: 800px;
+  margin: 0 auto;
+  padding: 40px 20px 80px;
+  text-align: center;
+}
+
+.gemini-box {
+  background: linear-gradient(135deg, rgba(78,205,196,0.08), rgba(255,107,53,0.08));
+  border: 1px solid rgba(78,205,196,0.2);
+  border-radius: 16px;
+  padding: 30px;
+  margin-top: 20px;
+}
+
+.gemini-input {
+  display: flex;
+  gap: 10px;
+  margin-bottom: 20px;
+}
+
+.gemini-input input {
+  flex: 1;
+  padding: 12px 18px;
+  border-radius: 10px;
+  border: 1px solid rgba(255,255,255,0.15);
+  background: rgba(0,0,0,0.3);
+  color: var(--text);
+  font-size: 1em;
+  font-family: 'Noto Sans KR', sans-serif;
+  outline: none;
+}
+
+.gemini-input input::placeholder { color: var(--muted); }
+.gemini-input input:focus { border-color: var(--accent2); }
+
+.gemini-input button {
+  padding: 12px 24px;
+  border-radius: 10px;
+  border: none;
+  background: linear-gradient(135deg, var(--accent2), var(--accent));
+  color: #fff;
+  font-size: 1em;
+  font-weight: 700;
+  cursor: pointer;
+  transition: opacity 0.3s;
+}
+
+.gemini-input button:hover { opacity: 0.85; }
+
+#gemini-result {
+  text-align: left;
+  font-size: 0.95em;
+  line-height: 1.8;
+  color: #ccccdd;
+  white-space: pre-wrap;
+  min-height: 40px;
+}
+
+/* 푸터 */
+footer {
+  text-align: center;
+  padding: 30px;
+  font-size: 0.8em;
+  color: var(--muted);
+  border-top: 1px solid rgba(255,255,255,0.05);
+}
+
+/* 모바일 */
+@media (max-width: 768px) {
+  .hero h1 { font-size: 2.2em; }
+  .dest-card { grid-template-columns: 1fr; }
+  .dest-card:nth-child(even) { direction: ltr; }
+  .dest-img { min-height: 220px; }
+  .dest-info { padding: 24px; }
+  .dest-name { font-size: 1.4em; }
+  .section-title { font-size: 1.5em; }
+  .gemini-input { flex-direction: column; }
+}
+</style>
+</head>
+<body>
+
+<!-- 뮤직 컨트롤 -->
+<div class="music-control paused" id="musicCtrl" onclick="toggleMusic()">
+  <span class="icon" id="musicIcon">🔇</span>
+  <div class="bars">
+    <div class="bar"></div>
+    <div class="bar"></div>
+    <div class="bar"></div>
+    <div class="bar"></div>
+  </div>
+  <span class="label" id="musicLabel">Music OFF</span>
+</div>
+
+<!-- 히어로 -->
+<section class="hero">
+  <div class="hero-content">
+    <h1>주말, 서울을 벗어나다</h1>
+    <p>서울 근교 당일치기 여행지 5선</p>
+  </div>
+  <div class="scroll-hint">↓</div>
+</section>
+
+<!-- 여행지 목록 -->
+<section class="destinations">
+  <h2 class="section-title">어디로 떠날까?</h2>
+
+  <!-- 1. 가평 -->
+  <div class="dest-card">
+    <img class="dest-img" src="gapyeong.jpg" alt="가평 남이섬" loading="lazy">
+    <div class="dest-info">
+      <span class="dest-tag tag-nature">자연 / 힐링</span>
+      <h3 class="dest-name">가평</h3>
+      <p class="dest-sub">남이섬 · 쁘띠프랑스 · 자라섬</p>
+      <p class="dest-desc">
+        서울에서 1시간, 가장 가까운 이국적 풍경. 남이섬의 메타세쿼이아 길은
+        사계절 어느 때 가도 감탄이 나온다. 쁘띠프랑스에서 유럽 감성,
+        자라섬에서 재즈 페스티벌의 여운까지.
+      </p>
+      <div class="dest-meta">
+        <span>🚗 서울에서 1시간</span>
+        <span>🎯 커플 / 가족</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- 2. 양평 -->
+  <div class="dest-card">
+    <img class="dest-img" src="yangpyeong.jpg" alt="양평 두물머리" loading="lazy">
+    <div class="dest-info">
+      <span class="dest-tag tag-nature">자연 / 사진</span>
+      <h3 class="dest-name">양평</h3>
+      <p class="dest-sub">두물머리 · 세미원 · 용문사</p>
+      <p class="dest-desc">
+        두 물줄기가 만나는 두물머리의 새벽 안개는 한국에서 가장 아름다운
+        일출 중 하나. 세미원 수련정원에서 느긋한 산책,
+        천년 은행나무가 지키는 용문사까지. 느림의 미학.
+      </p>
+      <div class="dest-meta">
+        <span>🚗 서울에서 1시간</span>
+        <span>🎯 사진 / 힐링</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- 3. 포천 -->
+  <div class="dest-card">
+    <img class="dest-img" src="pocheon.jpg" alt="포천 아트밸리" loading="lazy">
+    <div class="dest-info">
+      <span class="dest-tag tag-culture">문화 / 예술</span>
+      <h3 class="dest-name">포천</h3>
+      <p class="dest-sub">아트밸리 · 산정호수 · 허브아일랜드</p>
+      <p class="dest-desc">
+        폐채석장이 에메랄드빛 호수로 재탄생한 아트밸리.
+        천문대에서 별을 보고, 산정호수 둘레길을 걸으며
+        자연 속 예술을 만끽하는 곳.
+      </p>
+      <div class="dest-meta">
+        <span>🚗 서울에서 1.5시간</span>
+        <span>🎯 데이트 / 친구</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- 4. 춘천 -->
+  <div class="dest-card">
+    <img class="dest-img" src="chuncheon.jpg" alt="춘천 소양강" loading="lazy">
+    <div class="dest-info">
+      <span class="dest-tag tag-food">맛집 / 레저</span>
+      <h3 class="dest-name">춘천</h3>
+      <p class="dest-sub">소양강 스카이워크 · 닭갈비 골목 · 의암호</p>
+      <p class="dest-desc">
+        ITX-청춘 타고 1시간 10분이면 닿는 낭만의 도시.
+        소양강 스카이워크에서 짜릿함을, 명동 닭갈비 골목에서 맛을,
+        의암호 카누에서 여유를 채운다.
+      </p>
+      <div class="dest-meta">
+        <span>🚂 ITX 1시간 10분</span>
+        <span>🎯 맛집 / 액티비티</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- 5. 영종도 -->
+  <div class="dest-card">
+    <img class="dest-img" src="yeongjongdo.jpg" alt="영종도 을왕리" loading="lazy">
+    <div class="dest-info">
+      <span class="dest-tag tag-beach">바다 / 석양</span>
+      <h3 class="dest-name">영종도</h3>
+      <p class="dest-sub">을왕리해수욕장 · 선녀바위 · 씨사이드레일</p>
+      <p class="dest-desc">
+        서울에서 가장 가까운 바다. 을왕리의 석양은 인천공항 가는 비행기와
+        함께 물드는 하늘이 장관. 씨사이드레일 바이크로 해안선을 달리고,
+        조개구이로 마무리하는 완벽한 하루.
+      </p>
+      <div class="dest-meta">
+        <span>🚗 서울에서 50분</span>
+        <span>🎯 석양 / 해산물</span>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- Gemini AI 추천 -->
+<section class="gemini-section">
+  <h2 class="section-title">AI에게 물어보기</h2>
+  <p style="color:var(--muted);margin-bottom:20px;">Gemini AI가 당신에게 딱 맞는 여행지를 추천해드립니다</p>
+  <div class="gemini-box">
+    <div class="gemini-input">
+      <input type="text" id="geminiQ" placeholder="예: 아이와 함께 가기 좋은 곳은?" onkeydown="if(event.key==='Enter')askGemini()">
+      <button onclick="askGemini()">추천받기</button>
+    </div>
+    <div id="gemini-result">
+      <span style="color:var(--muted);">질문을 입력하면 AI가 서울 근교 여행지를 추천해드려요.</span>
+    </div>
+  </div>
+</section>
+
+<footer>
+  Made with GPT image-2 + Gemini AI | 2026
+</footer>
+
+<script>
+// ============ Gemini AI 연결 ============
+const GEMINI_KEY = 'AIzaSyBUqu7RNyDpWyrh91wce61vrkoD0J4_4Gc';
+
+async function askGemini() {
+  const q = document.getElementById('geminiQ').value.trim();
+  if (!q) return;
+
+  const result = document.getElementById('gemini-result');
+  result.textContent = '생각하는 중...';
+
+  try {
+    const resp = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash:generateContent?key=${GEMINI_KEY}`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        contents: [{
+          parts: [{ text: `당신은 서울 근교 여행 전문가입니다. 다음 5개 여행지 중심으로 추천해주세요: 가평(남이섬,쁘띠프랑스), 양평(두물머리,세미원), 포천(아트밸리,산정호수), 춘천(소양강,닭갈비), 영종도(을왕리해변,석양).
+사용자 질문: ${q}
+한국어로 친근하게, 구체적인 코스와 팁을 포함해서 300자 이내로 답변해주세요.` }]
+        }]
+      })
+    });
+
+    const data = await resp.json();
+    const text = data.candidates?.[0]?.content?.parts?.[0]?.text || '답변을 생성하지 못했어요. 다시 시도해주세요.';
+    result.textContent = text;
+  } catch (e) {
+    result.textContent = '연결 오류가 발생했어요. 잠시 후 다시 시도해주세요.';
+  }
+}
+
+// ============ 배경 음악 (Web Audio API 앰비언트) ============
+let audioCtx, isPlaying = false, musicNodes = [];
+
+function createAmbientMusic() {
+  audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+
+  // 마스터 볼륨
+  const master = audioCtx.createGain();
+  master.gain.value = 0.15;
+  master.connect(audioCtx.destination);
+
+  // 패드 1 - 깊은 드론
+  function createPad(freq, detune, vol) {
+    const osc = audioCtx.createOscillator();
+    const gain = audioCtx.createGain();
+    const filter = audioCtx.createBiquadFilter();
+
+    osc.type = 'sine';
+    osc.frequency.value = freq;
+    osc.detune.value = detune;
+
+    filter.type = 'lowpass';
+    filter.frequency.value = 800;
+    filter.Q.value = 1;
+
+    gain.gain.value = vol;
+
+    osc.connect(filter);
+    filter.connect(gain);
+    gain.connect(master);
+    osc.start();
+
+    // 느린 LFO로 볼륨 모듈레이션
+    const lfo = audioCtx.createOscillator();
+    const lfoGain = audioCtx.createGain();
+    lfo.type = 'sine';
+    lfo.frequency.value = 0.05 + Math.random() * 0.1;
+    lfoGain.gain.value = vol * 0.3;
+    lfo.connect(lfoGain);
+    lfoGain.connect(gain.gain);
+    lfo.start();
+
+    musicNodes.push(osc, lfo);
+    return { osc, gain, filter };
+  }
+
+  // C Major 7th 앰비언트 코드
+  createPad(130.81, 0, 0.3);    // C3
+  createPad(164.81, 5, 0.2);    // E3
+  createPad(196.00, -3, 0.25);  // G3
+  createPad(246.94, 7, 0.15);   // B3
+  createPad(329.63, -5, 0.1);   // E4
+
+  // 자연 소리 시뮬레이션 (화이트노이즈 기반 바람소리)
+  const bufferSize = audioCtx.sampleRate * 2;
+  const noiseBuffer = audioCtx.createBuffer(1, bufferSize, audioCtx.sampleRate);
+  const output = noiseBuffer.getChannelData(0);
+  for (let i = 0; i < bufferSize; i++) {
+    output[i] = Math.random() * 2 - 1;
+  }
+
+  const noise = audioCtx.createBufferSource();
+  noise.buffer = noiseBuffer;
+  noise.loop = true;
+
+  const noiseFilter = audioCtx.createBiquadFilter();
+  noiseFilter.type = 'bandpass';
+  noiseFilter.frequency.value = 300;
+  noiseFilter.Q.value = 0.5;
+
+  const noiseGain = audioCtx.createGain();
+  noiseGain.gain.value = 0.02;
+
+  noise.connect(noiseFilter);
+  noiseFilter.connect(noiseGain);
+  noiseGain.connect(master);
+  noise.start();
+
+  musicNodes.push(noise);
+
+  // 랜덤 벨 사운드 (새소리 느낌)
+  function playBell() {
+    if (!isPlaying) return;
+
+    const osc = audioCtx.createOscillator();
+    const gain = audioCtx.createGain();
+
+    const notes = [523.25, 587.33, 659.25, 783.99, 880, 1046.5];
+    osc.frequency.value = notes[Math.floor(Math.random() * notes.length)];
+    osc.type = 'sine';
+
+    gain.gain.setValueAtTime(0.03, audioCtx.currentTime);
+    gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + 2);
+
+    osc.connect(gain);
+    gain.connect(master);
+    osc.start();
+    osc.stop(audioCtx.currentTime + 2);
+
+    setTimeout(playBell, 3000 + Math.random() * 5000);
+  }
+
+  setTimeout(playBell, 2000);
+}
+
+function toggleMusic() {
+  const ctrl = document.getElementById('musicCtrl');
+  const icon = document.getElementById('musicIcon');
+  const label = document.getElementById('musicLabel');
+
+  if (!isPlaying) {
+    if (!audioCtx) createAmbientMusic();
+    else audioCtx.resume();
+    isPlaying = true;
+    ctrl.classList.remove('paused');
+    icon.textContent = '🔊';
+    label.textContent = 'Ambient';
+  } else {
+    audioCtx.suspend();
+    isPlaying = false;
+    ctrl.classList.add('paused');
+    icon.textContent = '🔇';
+    label.textContent = 'Music OFF';
+  }
+}
+
+// ============ 스크롤 애니메이션 ============
+const observer = new IntersectionObserver((entries) => {
+  entries.forEach(e => {
+    if (e.isIntersecting) e.target.classList.add('visible');
+  });
+}, { threshold: 0.15 });
+
+document.querySelectorAll('.dest-card').forEach(card => observer.observe(card));
+
+// ============ 스무스 스크롤 ============
+document.querySelector('.scroll-hint').addEventListener('click', () => {
+  document.querySelector('.destinations').scrollIntoView({ behavior: 'smooth' });
+});
+</script>
+</body>
+</html>
