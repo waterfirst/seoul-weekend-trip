@@ -484,109 +484,181 @@ async function askGemini() {
   }
 }
 
-// ============ 배경 음악 (Web Audio API 앰비언트) ============
+// ============ 배경 음악 (밝은 보사노바/카페 스타일) ============
 let audioCtx, isPlaying = false, musicNodes = [];
 
 function createAmbientMusic() {
   audioCtx = new (window.AudioContext || window.webkitAudioContext)();
 
-  // 마스터 볼륨
   const master = audioCtx.createGain();
-  master.gain.value = 0.15;
+  master.gain.value = 0.18;
   master.connect(audioCtx.destination);
 
-  // 패드 1 - 깊은 드론
-  function createPad(freq, detune, vol) {
-    const osc = audioCtx.createOscillator();
-    const gain = audioCtx.createGain();
-    const filter = audioCtx.createBiquadFilter();
+  // 밝은 코드 진행: Cmaj7 → Dm7 → G7 → Cmaj7
+  const chords = [
+    [261.63, 329.63, 392.00, 493.88],  // Cmaj7
+    [293.66, 349.23, 440.00, 523.25],  // Dm7
+    [196.00, 246.94, 293.66, 349.23],  // G7
+    [261.63, 329.63, 392.00, 493.88],  // Cmaj7
+  ];
 
-    osc.type = 'sine';
-    osc.frequency.value = freq;
-    osc.detune.value = detune;
+  let chordIdx = 0;
+  let activePads = [];
 
-    filter.type = 'lowpass';
-    filter.frequency.value = 800;
-    filter.Q.value = 1;
-
-    gain.gain.value = vol;
-
-    osc.connect(filter);
-    filter.connect(gain);
-    gain.connect(master);
-    osc.start();
-
-    // 느린 LFO로 볼륨 모듈레이션
-    const lfo = audioCtx.createOscillator();
-    const lfoGain = audioCtx.createGain();
-    lfo.type = 'sine';
-    lfo.frequency.value = 0.05 + Math.random() * 0.1;
-    lfoGain.gain.value = vol * 0.3;
-    lfo.connect(lfoGain);
-    lfoGain.connect(gain.gain);
-    lfo.start();
-
-    musicNodes.push(osc, lfo);
-    return { osc, gain, filter };
-  }
-
-  // C Major 7th 앰비언트 코드
-  createPad(130.81, 0, 0.3);    // C3
-  createPad(164.81, 5, 0.2);    // E3
-  createPad(196.00, -3, 0.25);  // G3
-  createPad(246.94, 7, 0.15);   // B3
-  createPad(329.63, -5, 0.1);   // E4
-
-  // 자연 소리 시뮬레이션 (화이트노이즈 기반 바람소리)
-  const bufferSize = audioCtx.sampleRate * 2;
-  const noiseBuffer = audioCtx.createBuffer(1, bufferSize, audioCtx.sampleRate);
-  const output = noiseBuffer.getChannelData(0);
-  for (let i = 0; i < bufferSize; i++) {
-    output[i] = Math.random() * 2 - 1;
-  }
-
-  const noise = audioCtx.createBufferSource();
-  noise.buffer = noiseBuffer;
-  noise.loop = true;
-
-  const noiseFilter = audioCtx.createBiquadFilter();
-  noiseFilter.type = 'bandpass';
-  noiseFilter.frequency.value = 300;
-  noiseFilter.Q.value = 0.5;
-
-  const noiseGain = audioCtx.createGain();
-  noiseGain.gain.value = 0.02;
-
-  noise.connect(noiseFilter);
-  noiseFilter.connect(noiseGain);
-  noiseGain.connect(master);
-  noise.start();
-
-  musicNodes.push(noise);
-
-  // 랜덤 벨 사운드 (새소리 느낌)
-  function playBell() {
+  function playChord() {
     if (!isPlaying) return;
 
-    const osc = audioCtx.createOscillator();
-    const gain = audioCtx.createGain();
+    // 이전 패드 페이드아웃
+    activePads.forEach(({gain, osc}) => {
+      gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + 0.5);
+      osc.stop(audioCtx.currentTime + 0.6);
+    });
+    activePads = [];
 
-    const notes = [523.25, 587.33, 659.25, 783.99, 880, 1046.5];
-    osc.frequency.value = notes[Math.floor(Math.random() * notes.length)];
-    osc.type = 'sine';
+    const chord = chords[chordIdx % chords.length];
+    chord.forEach((freq, i) => {
+      const osc = audioCtx.createOscillator();
+      const gain = audioCtx.createGain();
+      const filter = audioCtx.createBiquadFilter();
 
-    gain.gain.setValueAtTime(0.03, audioCtx.currentTime);
-    gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + 2);
+      osc.type = i === 0 ? 'triangle' : 'sine';
+      osc.frequency.value = freq;
+      osc.detune.value = (Math.random() - 0.5) * 8;
 
-    osc.connect(gain);
-    gain.connect(master);
-    osc.start();
-    osc.stop(audioCtx.currentTime + 2);
+      filter.type = 'lowpass';
+      filter.frequency.value = 2000;
 
-    setTimeout(playBell, 3000 + Math.random() * 5000);
+      gain.gain.setValueAtTime(0.001, audioCtx.currentTime);
+      gain.gain.exponentialRampToValueAtTime(0.06, audioCtx.currentTime + 0.3);
+      gain.gain.exponentialRampToValueAtTime(0.03, audioCtx.currentTime + 3);
+
+      osc.connect(filter);
+      filter.connect(gain);
+      gain.connect(master);
+      osc.start();
+      osc.stop(audioCtx.currentTime + 4);
+
+      activePads.push({osc, gain});
+    });
+
+    chordIdx++;
+    setTimeout(playChord, 3500);
   }
 
-  setTimeout(playBell, 2000);
+  // 경쾌한 멜로디 (펜타토닉 스케일)
+  function playMelody() {
+    if (!isPlaying) return;
+
+    const pentatonic = [523.25, 587.33, 659.25, 783.99, 880, 1046.5, 1174.66, 1318.51];
+    const rhythm = [200, 200, 400, 200, 200, 200, 400, 800];
+    let noteIdx = Math.floor(Math.random() * 4);
+    let time = audioCtx.currentTime;
+
+    const count = 3 + Math.floor(Math.random() * 4);
+    for (let i = 0; i < count; i++) {
+      const osc = audioCtx.createOscillator();
+      const gain = audioCtx.createGain();
+
+      // 멜로디 움직임: 인접 음으로 이동
+      noteIdx = Math.max(0, Math.min(pentatonic.length - 1, noteIdx + Math.floor(Math.random() * 3) - 1));
+      osc.frequency.value = pentatonic[noteIdx];
+      osc.type = 'sine';
+
+      const dur = rhythm[i % rhythm.length] / 1000;
+      gain.gain.setValueAtTime(0, time);
+      gain.gain.linearRampToValueAtTime(0.05, time + 0.02);
+      gain.gain.exponentialRampToValueAtTime(0.001, time + dur + 0.3);
+
+      osc.connect(gain);
+      gain.connect(master);
+      osc.start(time);
+      osc.stop(time + dur + 0.4);
+
+      time += dur;
+    }
+
+    setTimeout(playMelody, 2000 + Math.random() * 3000);
+  }
+
+  // 가벼운 하이햇/쉐이커 리듬
+  function playShaker() {
+    if (!isPlaying) return;
+
+    const bufLen = audioCtx.sampleRate * 0.05;
+    const buf = audioCtx.createBuffer(1, bufLen, audioCtx.sampleRate);
+    const d = buf.getChannelData(0);
+    for (let i = 0; i < bufLen; i++) d[i] = (Math.random() * 2 - 1) * (1 - i / bufLen);
+
+    const bpm = 130;
+    const beat = 60 / bpm;
+    let time = audioCtx.currentTime;
+
+    for (let i = 0; i < 8; i++) {
+      const src = audioCtx.createBufferSource();
+      const gain = audioCtx.createGain();
+      const filter = audioCtx.createBiquadFilter();
+
+      src.buffer = buf;
+      filter.type = 'highpass';
+      filter.frequency.value = 6000;
+
+      // 보사노바 리듬: 강-약-중-약
+      const vol = (i % 4 === 0) ? 0.08 : (i % 4 === 2) ? 0.05 : 0.025;
+      gain.gain.value = vol;
+
+      src.connect(filter);
+      filter.connect(gain);
+      gain.connect(master);
+      src.start(time);
+
+      time += beat * 0.5;
+    }
+
+    setTimeout(playShaker, (beat * 4) * 1000);
+  }
+
+  // 베이스라인
+  function playBass() {
+    if (!isPlaying) return;
+
+    const bassNotes = [
+      [130.81, 196.00],  // C, G
+      [146.83, 220.00],  // D, A
+      [98.00, 146.83],   // G, D
+      [130.81, 196.00],  // C, G
+    ];
+
+    const bass = bassNotes[chordIdx % bassNotes.length];
+    const bpm = 130;
+    const beat = 60 / bpm;
+    let time = audioCtx.currentTime;
+
+    bass.forEach((freq, i) => {
+      const osc = audioCtx.createOscillator();
+      const gain = audioCtx.createGain();
+
+      osc.type = 'triangle';
+      osc.frequency.value = freq;
+
+      gain.gain.setValueAtTime(0, time);
+      gain.gain.linearRampToValueAtTime(0.07, time + 0.05);
+      gain.gain.exponentialRampToValueAtTime(0.01, time + beat * 1.5);
+
+      osc.connect(gain);
+      gain.connect(master);
+      osc.start(time);
+      osc.stop(time + beat * 2);
+
+      time += beat * 2;
+    });
+
+    setTimeout(playBass, 3500);
+  }
+
+  playChord();
+  setTimeout(playMelody, 500);
+  setTimeout(playShaker, 200);
+  setTimeout(playBass, 100);
 }
 
 function toggleMusic() {
